@@ -1,0 +1,563 @@
+/* ==================== Базовые стили ==================== */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    /* Светлая тема (по умолчанию) */
+    --primary-color: #007bff;
+    --primary-hover: #0056b3;
+    --danger-color: #dc3545;
+    --danger-hover: #c82333;
+    --success-color: #28a745;
+    --secondary-color: #6c757d;
+    --body-bg: #e9ecef;
+    --sheet-bg: #ffffff;
+    --light-bg: #f8f9fa;
+    --dark-text: #333;
+    --text-color: #333;
+    --border-color: #dee2e6;
+    --shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    --shadow-lg: 0 4px 20px rgba(0, 0, 0, 0.15);
+    --header-bg-start: #007bff;
+    --header-bg-end: #0056b3;
+    --panel-bg: #ffffff;
+    --modal-bg: #ffffff;
+    --tab-bg: rgba(255, 255, 255, 0.2);
+    --tab-hover: rgba(255, 255, 255, 0.3);
+    --tab-active-bg: #ffffff;
+    --tab-active-color: #007bff;
+    --form-input-bg: #ffffff;
+    --form-input-border: #dee2e6;
+    --context-menu-bg: #ffffff;
+    --context-menu-hover: #f8f9fa;
+}
+
+/* Темная тема */
+body.dark-theme {
+    --body-bg: #1a1a2e;
+    --sheet-bg: #16213e;
+    --light-bg: #0f3460;
+    --dark-text: #eaeaea;
+    --text-color: #eaeaea;
+    --border-color: #0f3460;
+    --shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+    --shadow-lg: 0 4px 20px rgba(0, 0, 0, 0.4);
+    --header-bg-start: #0f3460;
+    --header-bg-end: #16213e;
+    --panel-bg: #16213e;
+    --modal-bg: #16213e;
+    --tab-bg: rgba(255, 255, 255, 0.1);
+    --tab-hover: rgba(255, 255, 255, 0.2);
+    --tab-active-bg: #0f3460;
+    --tab-active-color: #e94560;
+    --form-input-bg: #0f3460;
+    --form-input-border: #1a1a2e;
+    --context-menu-bg: #16213e;
+    --context-menu-hover: #0f3460;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: var(--body-bg);
+    color: var(--text-color);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    transition: background-color 0.3s, color 0.3s;
+}
+
+/* ==================== Header ==================== */
+.header {
+    background: linear-gradient(135deg, var(--header-bg-start), var(--header-bg-end));
+    color: white;
+    padding: 15px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: var(--shadow-lg);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    transition: background 0.3s;
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.app-title {
+    font-size: 1.5rem;
+    font-weight: bold;
+}
+
+.version-badge {
+    background: rgba(255, 255, 255, 0.2);
+    padding: 3px 10px;
+    border-radius: 15px;
+    font-size: 0.75rem;
+}
+
+.header-center {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    justify-content: center;
+}
+
+.sheet-tabs {
+    display: flex;
+    gap: 5px;
+    overflow-x: auto;
+    max-width: 600px;
+}
+
+.sheet-tab {
+    background: var(--tab-bg);
+    border: none;
+    color: white;
+    padding: 8px 15px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.3s;
+    white-space: nowrap;
+}
+
+.sheet-tab:hover {
+    background: var(--tab-hover);
+}
+
+.sheet-tab.active {
+    background: var(--tab-active-bg);
+    color: var(--tab-active-color);
+}
+
+.header-right {
+    display: flex;
+    align-items: center;
+}
+
+/* ==================== Кнопки ==================== */
+.btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: all 0.3s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-icon {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
+    font-size: 1.5rem;
+    background: rgba(255, 255, 255, 0.2);
+    color: white;
+}
+
+.btn-icon:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+
+.btn-mode {
+    background: rgba(255, 255, 255, 0.2);
+    color: white;
+    min-width: 250px;
+    justify-content: center;
+}
+
+.btn-mode:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+
+.btn-mode.editing {
+    background: var(--success-color);
+}
+
+.btn-primary {
+    background: var(--primary-color);
+    color: white;
+}
+
+.btn-primary:hover {
+    background: var(--primary-hover);
+}
+
+.btn-secondary {
+    background: var(--secondary-color);
+    color: white;
+}
+
+.btn-secondary:hover {
+    background: #5a6268;
+}
+
+.btn-danger {
+    background: var(--danger-color);
+    color: white;
+}
+
+.btn-danger:hover {
+    background: var(--danger-hover);
+}
+
+/* ==================== Основной контент ==================== */
+.main-content {
+    flex: 1;
+    padding: 20px;
+    overflow: auto;
+    position: relative;
+}
+
+.sheet-container {
+    min-height: calc(100vh - 150px);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    padding: 20px;
+    position: relative;
+    transition: background-color 0.3s;
+}
+
+/* Фон листа по умолчанию - светлый */
+.sheet-container {
+    background-color: #ffffff;
+}
+
+/* Темная тема - темный фон листа */
+body.dark-theme .sheet-container {
+    background-color: var(--sheet-bg);
+}
+
+/* Красный контур в режиме редактирования */
+.sheet-container.edit-mode {
+    border: 3px solid #ff0000;
+}
+
+/* ==================== Кнопки на листе ==================== */
+.organaizer-button {
+    position: absolute;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: white;
+    font-weight: 500;
+    text-decoration: none;
+    transition: all 0.3s;
+    box-shadow: var(--shadow);
+    padding: 10px;
+    overflow: hidden;
+    word-wrap: break-word;
+}
+
+.organaizer-button:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+}
+
+.organaizer-button:active {
+    transform: translateY(0);
+}
+
+.organaizer-button.edit-mode {
+    cursor: move;
+    outline: 2px dashed rgba(255, 255, 255, 0.5);
+}
+
+/* ==================== Панель редактирования ==================== */
+.edit-panel {
+    position: fixed;
+    right: -400px;
+    top: 70px;
+    width: 370px;
+    background: var(--panel-bg);
+    box-shadow: var(--shadow-lg);
+    border-radius: 10px 0 0 10px;
+    padding: 20px;
+    transition: right 0.3s ease;
+    z-index: 1000;
+    max-height: calc(100vh - 90px);
+    overflow-y: auto;
+    display: block;
+}
+
+.edit-panel.visible {
+    right: 0 !important;
+}
+
+.edit-panel h3 {
+    margin-bottom: 15px;
+    color: var(--text-color);
+    border-bottom: 2px solid var(--primary-color);
+    padding-bottom: 10px;
+}
+
+.edit-panel hr {
+    margin: 20px 0;
+    border: none;
+    border-top: 1px solid var(--border-color);
+}
+
+/* ==================== Формы ==================== */
+.form-group {
+    margin-bottom: 15px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: 500;
+    color: var(--text-color);
+}
+
+.form-group input[type="text"],
+.form-group input[type="number"] {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 5px;
+    font-size: 0.9rem;
+    background-color: var(--form-input-bg);
+    color: var(--text-color);
+}
+
+.form-group input[type="color"] {
+    width: 100%;
+    height: 40px;
+    border: 1px solid var(--border-color);
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.form-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.form-actions .btn {
+    flex: 1;
+    min-width: 80px;
+}
+
+/* ==================== Модальные окна ==================== */
+.modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 200;
+    justify-content: center;
+    align-items: center;
+}
+
+.modal.visible {
+    display: flex;
+}
+
+.modal-content {
+    background: var(--modal-bg);
+    padding: 30px;
+    border-radius: 10px;
+    box-shadow: var(--shadow-lg);
+    width: 90%;
+    max-width: 400px;
+    color: var(--text-color);
+}
+
+.modal-content h3 {
+    margin-bottom: 20px;
+    color: var(--text-color);
+}
+
+/* ==================== Уведомления (Toast) ==================== */
+.toast-container {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 300;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.toast {
+    background: var(--panel-bg);
+    padding: 15px 20px;
+    border-radius: 5px;
+    box-shadow: var(--shadow-lg);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    animation: slideIn 0.3s ease;
+    min-width: 250px;
+    color: var(--text-color);
+}
+
+.toast.success {
+    border-left: 4px solid var(--success-color);
+}
+
+.toast.error {
+    border-left: 4px solid var(--danger-color);
+}
+
+.toast.info {
+    border-left: 4px solid var(--primary-color);
+}
+
+@keyframes slideIn {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+/* ==================== Контекстное меню ==================== */
+.context-menu {
+    display: none;
+    position: fixed;
+    background: var(--context-menu-bg);
+    box-shadow: var(--shadow-lg);
+    border-radius: 5px;
+    padding: 5px 0;
+    z-index: 1000;
+    min-width: 150px;
+}
+
+.context-menu.visible {
+    display: block;
+}
+
+.context-menu-item {
+    display: block;
+    width: 100%;
+    padding: 10px 15px;
+    border: none;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+    font-size: 0.9rem;
+    color: var(--text-color);
+}
+
+.context-menu-item:hover {
+    background: var(--context-menu-hover);
+}
+
+.context-menu-item.danger {
+    color: var(--danger-color);
+}
+
+/* ==================== Кнопка темы ==================== */
+.btn-theme-toggle {
+    background: rgba(255, 255, 255, 0.2);
+    color: white;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 1.2rem;
+    margin-left: 15px;
+    margin-right: 15px;
+    transition: all 0.3s;
+}
+
+.btn-theme-toggle:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+
+/* ==================== Ручки для изменения размера ==================== */
+.resize-handle {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    background: rgba(255, 255, 255, 0.8);
+    border: 1px solid #333;
+    border-radius: 50%;
+}
+
+.resize-handle.se {
+    right: 0;
+    bottom: 0;
+    cursor: se-resize;
+}
+
+.organaizer-button.edit-mode .resize-handle {
+    display: block;
+}
+
+/* ==================== Адаптивность ==================== */
+@media (max-width: 768px) {
+    .header {
+        flex-direction: column;
+        gap: 15px;
+    }
+    
+    .header-left,
+    .header-center,
+    .header-right {
+        width: 100%;
+        justify-content: center;
+    }
+    
+    .edit-panel {
+        width: 100%;
+        right: -100%;
+        top: auto;
+        bottom: 0;
+        border-radius: 10px 10px 0 0;
+        max-height: 50vh;
+    }
+    
+    .edit-panel.visible {
+        right: 0;
+    }
+}
+
+/* ==================== Состояние пустого листа ==================== */
+.empty-sheet-message {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--secondary-color);
+    text-align: center;
+}
+
+.empty-sheet-message p {
+    margin-bottom: 15px;
+    font-size: 1.1rem;
+}
+
+/* ==================== Drag & Drop индикатор ==================== */
+.dragging {
+    opacity: 0.5;
+    z-index: 1000;
+}
+
+.drop-zone {
+    border: 2px dashed var(--primary-color);
+    background: rgba(0, 123, 255, 0.1);
+}

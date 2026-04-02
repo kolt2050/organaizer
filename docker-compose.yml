@@ -1,0 +1,31 @@
+version: '3.8'
+
+services:
+  organaizer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      # Очистка кеша при сборке
+      args:
+        - BUILDKIT_INLINE_CACHE=0
+    container_name: organaizer-app
+    ports:
+      - "8080:8000"
+    volumes:
+      # Сохранение данных SQLite
+      - ./data:/app/data
+      # Сохранение логов
+      - ./logs:/app/logs
+      # Монтирование frontend для отражения изменений без пересборки
+      - ./frontend:/app/frontend
+      # Монтирование backend для hot-reload
+      - ./backend:/app/backend
+    environment:
+      - DATABASE_URL=sqlite:///./data/organaizer.db
+      - LOG_LEVEL=INFO
+      - APP_VERSION=1.1.0
+    restart: unless-stopped
+    # Очистка кеша при запуске
+    command: >
+      sh -c "pip cache purge && 
+             uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload"
