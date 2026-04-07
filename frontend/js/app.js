@@ -13,6 +13,190 @@ let contextMenuSheetId = null;
 let contextMenuButtonId = null;
 let deleteSheetId = null;
 let deleteButtonId = null;
+let cursorPosition = { x: 50, y: 50 }; // Позиция курсора для новой кнопки
+let dbFileHandle = null; // Handle для File System Access API
+let autoSaveTimer = null; // Таймер автосохранения
+
+// ==================== Сохранение данных в БД ====================
+function exportDatabase() {
+    // Если есть выбранный файл - сохраняем в него
+    if (dbFileHandle) {
+        autoSaveToDb();
+        return;
+    }
+    
+    const data = {
+        version: '1.3.0',
+        exportDate: new Date().toISOString(),
+        sheets: sheets,
+        theme: localStorage.getItem('theme') || 'light'
+    };
+    
+    const jsonStr = JSON.stringify(data, null, 2);
+    const blob = new Blob([jsonStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `organaizer_backup_${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    
+    showToast('База данных экспортирована', 'success');
+}
+
+// ==================== Импорт БД (выбор файла с автосохранением) ====================
+async function importDatabase() {
+    if (!window.showOpenFilePicker) {
+        // Если File System Access API не поддерживается - используем старый метод
+        importDatabaseLegacy();
+        return;
+    }
+    
+    try {
+        const [handle] = await window.showOpenFilePicker({
+            types: [{
+                description: 'Organaizer Database',
+                accept: { 'application/json': ['.json'] }
+            }],
+            multiple: false
+        });
+        
+        dbFileHandle = handle;
+        
+        const file = await handle.getFile();
+        const text = await file.text();
+        const data = JSON.parse(text);
+        
+        if (!data.sheets || !Array.isArray(data.sheets)) {
+            throw new Error('Неверный формат файла');
+        }
+        
+        sheets = data.sheets;
+        currentSheetId = data.currentSheetId || (sheets.length > 0 ? sheets[0].id : null);
+        
+        if (data.theme) {
+            localStorage.setItem('theme', data.theme);
+            const isDark = data.theme === 'dark';
+            document.body.classList.toggle('dark-theme', isDark);
+            updateThemeButton(data.theme);
+        }
+        
+        renderSheetTabs();
+        if (sheets.length > 0) {
+            loadSheet(currentSheetId);
+        } else {
+            createDefaultSheet();
+        }
+        
+        // Обновляем вид кнопки
+        const remoteBtn = document.getElementById('remoteDbBtn');
+        if (remoteBtn) {
+            remoteBtn.classList.add('connected');
+            remoteBtn.title = 'Файл: ' + file.name;
+        }
+        
+        showToast('База данных загружена из: ' + file.name, 'success');
+    } catch (error) {
+        if (error.name !== 'AbortError') {
+            console.error('Ошибка импорта:', error);
+            showToast('Ошибка импорта: ' + error.message, 'error');
+        }
+    }
+}
+
+// ==================== Импорт БД (старый метод - без автосохранения) ====================
+function importDatabaseLegacy() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    
+    input.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            try {
+                const data = JSON.parse(event.target.result);
+                
+                if (!data.sheets || !Array.isArray(data.sheets)) {
+                    throw new Error('Неверный формат файла');
+                }
+                
+                sheets = data.sheets;
+                currentSheetId = data.currentSheetId || (sheets.length > 0 ? sheets[0].id : null);
+                
+                if (data.theme) {
+                    localStorage.setItem('theme', data.theme);
+                    const isDark = data.theme === 'dark';
+                    document.body.classList.toggle('dark-theme', isDark);
+                    updateThemeButton(data.theme);
+                }
+                
+                renderSheetTabs();
+                if (sheets.length > 0) {
+                    loadSheet(currentSheetId);
+                } else {
+                    createDefaultSheet();
+                }
+                
+                showToast('База данных импортирована', 'success');
+            } catch (error) {
+                console.error('Ошибка импорта:', error);
+                showToast('Ошибка импорта: неверный формат файла', 'error');
+            }
+        };
+        reader.readAsText(file);
+    });
+    
+    input.click();
+}
+
+// ==================== Автосохранение в файл ====================
+async function autoSaveToDb() {
+    if (!dbFileHandle) return;
+    
+    if (autoSaveTimer) clearTimeout(autoSaveTimer);
+    autoSaveTimer = setTimeout(async () => {
+        try {
+            // Загружаем все листы с кнопками с сервера
+            const allSheets = await apiRequest('/api/sheets');
+            
+            // Для каждого листа загружаем кнопки
+            const sheetsWithButtons = [];
+            for (const sheet of allSheets) {
+                const fullSheet = await apiRequest(`/api/sheets/${sheet.id}`);
+                sheetsWithButtons.push(fullSheet);
+            }
+            
+            const data = {
+                version: '1.3.0',
+                exportDate: new Date().toISOString(),
+                sheets: sheetsWithButtons,
+                currentSheetId: currentSheetId,
+                theme: localStorage.getItem('theme') || 'light'
+            };
+            
+            const writable = await dbFileHandle.createWritable();
+            await writable.write(JSON.stringify(data, null, 2));
+            await writable.close();
+        } catch (error) {
+            console.error('Ошибка автосохранения:', error);
+            if (error.name === 'NotAllowedError') {
+                // Потеряли доступ к файлу - сбрасываем handle
+                dbFileHandle = null;
+                const remoteBtn = document.getElementById('remoteDbBtn');
+                if (remoteBtn) {
+                    remoteBtn.classList.remove('connected');
+                    remoteBtn.title = 'Выбрать файл базы данных';
+                }
+            }
+        }
+    }, 1000); // Сохраняем через 1 секунду после изменения
+}
 
 // ==================== Инициализация ====================
 document.addEventListener('DOMContentLoaded', () => {
@@ -51,6 +235,16 @@ function updateThemeButton(theme) {
     }
 }
 
+function applyTheme(theme) {
+    if (theme === 'dark') {
+        document.body.classList.add('dark-theme');
+        updateThemeButton('dark');
+    } else {
+        document.body.classList.remove('dark-theme');
+        updateThemeButton('light');
+    }
+}
+
 // ==================== API вызовы ====================
 async function apiRequest(endpoint, options = {}) {
     const url = `${API_BASE}${endpoint}`;
@@ -64,7 +258,6 @@ async function apiRequest(endpoint, options = {}) {
     try {
         const response = await fetch(url, config);
         
-        // Для DELETE запросов (204 No Content)
         if (response.status === 204) {
             return null;
         }
@@ -124,6 +317,7 @@ async function createDefaultSheet() {
         sheets.push(newSheet);
         currentSheetId = newSheet.id;
         renderSheetTabs();
+        autoSaveToDb();
         await loadSheet(currentSheetId);
         showToast('Создан лист по умолчанию', 'info');
     } catch (error) {
@@ -135,7 +329,6 @@ async function loadSheet(sheetId) {
     try {
         const sheet = await apiRequest(`/api/sheets/${sheetId}`);
         
-        // Обновляем данные листа в массиве sheets
         const index = sheets.findIndex(s => s.id === sheetId);
         if (index !== -1) {
             sheets[index] = sheet;
@@ -164,6 +357,7 @@ async function createSheet(name, backgroundColor) {
         await loadSheet(currentSheetId);
         showToast(`Лист "${name}" создан`, 'success');
         closeModal('addSheetModal');
+        autoSaveToDb();
     } catch (error) {
         console.error('Не удалось создать лист:', error);
     }
@@ -183,6 +377,7 @@ async function updateSheet(sheetId, data) {
         
         await loadSheet(sheetId);
         showToast('Лист обновлен', 'success');
+        autoSaveToDb();
     } catch (error) {
         console.error('Не удалось обновить лист:', error);
     }
@@ -209,6 +404,7 @@ async function deleteSheet(sheetId) {
         }
         
         showToast('Лист удален', 'success');
+        autoSaveToDb();
         closeModal('deleteSheetModal');
     } catch (error) {
         console.error('Не удалось удалить лист:', error);
@@ -220,11 +416,19 @@ function renderSheetTabs() {
     const container = document.getElementById('sheetTabs');
     container.innerHTML = sheets.map(sheet => `
         <button class="sheet-tab ${sheet.id === currentSheetId ? 'active' : ''}" 
-                data-sheet-id="${sheet.id}"
-                oncontextmenu="showSheetContextMenu(event, ${sheet.id})">
+                data-sheet-id="${sheet.id}">
             ${escapeHtml(sheet.name)}
         </button>
     `).join('');
+    
+    container.querySelectorAll('.sheet-tab').forEach(tab => {
+        tab.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const sheetId = parseInt(tab.dataset.sheetId);
+            showSheetContextMenu(e, sheetId);
+        });
+    });
 }
 
 function updateSheetTabs() {
@@ -238,14 +442,12 @@ function renderSheet(sheet) {
     const container = document.getElementById('sheetContainer');
     container.classList.toggle('edit-mode', isEditMode);
     
-    // Фон листа в темной теме
     if (document.body.classList.contains('dark-theme')) {
         container.style.backgroundColor = 'var(--sheet-bg)';
     } else {
         container.style.backgroundColor = sheet.background_color || '#ffffff';
     }
     
-    // Обработчик правого клика на пустом пространстве листа (только в режиме редактирования)
     container.oncontextmenu = (e) => {
         if (!isEditMode) return;
         if (e.target === container || e.target.classList.contains('empty-sheet-message')) {
@@ -280,16 +482,22 @@ function renderSheet(sheet) {
         container.innerHTML = `
             <div class="empty-sheet-message">
                 <p>На этом листе пока нет кнопок</p>
-                ${isEditMode ? '<button class="btn btn-primary" onclick="openAddButtonModal()">Добавить первую кнопку</button>' : ''}
+                ${isEditMode ? '<button class="btn btn-primary" id="addFirstButtonBtn">Добавить первую кнопку</button>' : ''}
             </div>
         `;
+        
+        const addFirstBtn = document.getElementById('addFirstButtonBtn');
+        if (addFirstBtn) {
+            addFirstBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                openAddButtonModal();
+            });
+        }
     }
     
     document.querySelectorAll('.organaizer-button').forEach(btn => {
-        // Левый клик - выполнение команды (в режиме просмотра)
         btn.addEventListener('click', (e) => handleButtonClick(e));
         
-        // Правый клик - контекстное меню (только в режиме редактирования)
         btn.addEventListener('contextmenu', (e) => {
             if (!isEditMode) return;
             e.preventDefault();
@@ -317,6 +525,7 @@ async function createButton(data) {
         
         await loadSheet(currentSheetId);
         showToast(`Кнопка "${data.title}" создана`, 'success');
+        autoSaveToDb();
         closeModal('addButtonModal');
     } catch (error) {
         console.error('Не удалось создать кнопку:', error);
@@ -332,6 +541,7 @@ async function updateButton(buttonId, data) {
         
         await loadSheet(currentSheetId);
         showToast('Кнопка обновлена', 'success');
+        autoSaveToDb();
         hideEditPanel();
     } catch (error) {
         console.error('Не удалось обновить кнопку:', error);
@@ -346,6 +556,7 @@ async function deleteButton(buttonId) {
         
         await loadSheet(currentSheetId);
         showToast('Кнопка удалена', 'success');
+        autoSaveToDb();
         hideEditPanel();
     } catch (error) {
         console.error('Не удалось удалить кнопку:', error);
@@ -363,12 +574,12 @@ async function executeCommand(command) {
             showToast('Команда отправлена', 'success');
         } else if (command.startsWith('http://') || command.startsWith('https://')) {
             window.open(command, '_blank');
+        } else if (command.includes('.') && !command.includes(' ')) {
+            // Если похоже на URL (есть точка и нет пробелов) - открываем с https://
+            window.open('https://' + command, '_blank');
         } else {
-            const result = await apiRequest('/api/commands/execute', {
-                method: 'POST',
-                body: JSON.stringify({ command: command })
-            });
-            showToast(result.message, 'success');
+            // Системная команда или поиск
+            window.open('https://www.google.com/search?q=' + encodeURIComponent(command), '_blank');
         }
     } catch (error) {
         console.error('Не удалось выполнить команду:', error);
@@ -383,7 +594,6 @@ function handleButtonClick(e) {
     
     const button = e.currentTarget;
     
-    // Если кнопка перетаскивалась, не обрабатываем клик
     if (button.dataset.dragging === 'done' || button.dataset.dragging === 'true') {
         delete button.dataset.dragging;
         return;
@@ -391,8 +601,6 @@ function handleButtonClick(e) {
     
     const buttonId = parseInt(button.dataset.buttonId);
     
-    // В режиме просмотра выполняем команду
-    // В режиме редактирования ничего не делаем (только перетаскивание и контекстное меню)
     if (!isEditMode) {
         const buttonData = getCurrentButtonData(buttonId);
         if (buttonData && buttonData.url) {
@@ -430,9 +638,7 @@ function toggleEditMode() {
         hideContextMenu();
     }
     
-    if (currentSheetId) {
-        loadSheet(currentSheetId);
-    }
+    if (currentSheetId) loadSheet(currentSheetId);
 }
 
 // ==================== Контекстное меню для листов ====================
@@ -448,12 +654,9 @@ function showSheetContextMenu(event, sheetId) {
 }
 
 function hideContextMenu() {
-    const contextMenu = document.getElementById('contextMenu');
-    const buttonCtxMenu = document.getElementById('buttonContextMenu');
-    const sheetSpaceCtxMenu = document.getElementById('sheetSpaceContextMenu');
-    contextMenu.classList.remove('visible');
-    buttonCtxMenu.classList.remove('visible');
-    sheetSpaceCtxMenu.classList.remove('visible');
+    document.getElementById('contextMenu').classList.remove('visible');
+    document.getElementById('buttonContextMenu').classList.remove('visible');
+    document.getElementById('sheetSpaceContextMenu').classList.remove('visible');
     contextMenuSheetId = null;
     contextMenuButtonId = null;
 }
@@ -463,6 +666,14 @@ function showSheetSpaceContextMenu(event) {
     event.preventDefault();
     event.stopPropagation();
     
+    // Сохраняем позицию курсора относительно sheetContainer
+    const container = document.getElementById('sheetContainer');
+    const rect = container.getBoundingClientRect();
+    cursorPosition = {
+        x: event.clientX - rect.left - 75, // центр кнопки (150/2)
+        y: event.clientY - rect.top - 30   // 60/2
+    };
+    
     const sheetSpaceCtxMenu = document.getElementById('sheetSpaceContextMenu');
     sheetSpaceCtxMenu.style.left = event.clientX + 'px';
     sheetSpaceCtxMenu.style.top = event.clientY + 'px';
@@ -470,7 +681,6 @@ function showSheetSpaceContextMenu(event) {
 }
 
 // ==================== Контекстное меню для кнопок ====================
-
 function showButtonContextMenu(event, buttonId) {
     event.preventDefault();
     event.stopPropagation();
@@ -513,27 +723,22 @@ function hideEditPanel() {
 
 // ==================== Drag & Drop для кнопок ====================
 function makeDraggable(element) {
-    let isDragging = false;
     let startX, startY, initialX, initialY;
     
     element.addEventListener('mousedown', (e) => {
-        // Перетаскивание только левой кнопкой мыши и только в режиме редактирования
         if (e.target.classList.contains('resize-handle')) return;
-        if (e.button !== 0) return; // Только левая кнопка
-        if (!isEditMode) return; // Только в режиме редактирования
+        if (e.button !== 0) return;
+        if (!isEditMode) return;
         
-        isDragging = false;
         startX = e.clientX;
         startY = e.clientY;
         initialX = element.offsetLeft;
         initialY = element.offsetTop;
         
-        // Помечаем элемент как перетаскиваемый
         element.dataset.dragging = 'false';
     });
     
     document.addEventListener('mousemove', (e) => {
-        // Начинаем перетаскивание только если мышь перемещена больше чем на 5 пикселей
         if (element.dataset.dragging === undefined) return;
         
         if (element.dataset.dragging === 'false' && (Math.abs(e.clientX - startX) > 5 || Math.abs(e.clientY - startY) > 5)) {
@@ -565,7 +770,6 @@ function makeDraggable(element) {
             position_y: element.offsetTop
         });
         
-        // Сохраняем флаг для предотвращения клика
         element.dataset.dragging = 'done';
         setTimeout(() => {
             if (element.dataset.dragging === 'done') {
@@ -682,6 +886,24 @@ function setupEventListeners() {
     // Переключатель темы
     document.getElementById('themeToggle').addEventListener('click', toggleTheme);
     
+    // Экспорт БД
+    const exportBtn = document.getElementById('exportDbBtn');
+    if (exportBtn) {
+        exportBtn.addEventListener('click', exportDatabase);
+    }
+    
+    // Импорт БД
+    const importBtn = document.getElementById('importDbBtn');
+    if (importBtn) {
+        importBtn.addEventListener('click', importDatabase);
+    }
+    
+    // Выбрать файл БД (то же, что импорт - открывает системное окно выбора файла)
+    const remoteBtn = document.getElementById('remoteDbBtn');
+    if (remoteBtn) {
+        remoteBtn.addEventListener('click', importDatabase);
+    }
+    
     // Переключатель режима редактирования
     document.getElementById('editModeToggle').addEventListener('click', toggleEditMode);
     
@@ -702,63 +924,45 @@ function setupEventListeners() {
     
     // Контекстное меню - удаление листа
     document.getElementById('deleteSheetBtn').addEventListener('click', () => {
-        if (contextMenuSheetId) {
-            openDeleteSheetModal(contextMenuSheetId);
-        }
+        if (contextMenuSheetId) openDeleteSheetModal(contextMenuSheetId);
         hideContextMenu();
     });
     
-    // Подтверждение удаления листа
     document.getElementById('confirmDeleteSheetBtn').addEventListener('click', () => {
-        if (deleteSheetId) {
-            deleteSheet(deleteSheetId);
-        }
+        if (deleteSheetId) deleteSheet(deleteSheetId);
     });
     
-    // Отмена удаления листа
     document.getElementById('cancelDeleteSheetBtn').addEventListener('click', () => {
         closeModal('deleteSheetModal');
         deleteSheetId = null;
     });
     
-    // Контекстное меню кнопок - редактировать
     document.getElementById('editButtonCtxBtn').addEventListener('click', (e) => {
         e.stopPropagation();
         const btnId = contextMenuButtonId;
         hideContextMenu();
-        if (btnId) {
-            showEditPanel(btnId);
-        }
+        if (btnId) showEditPanel(btnId);
     });
     
-    // Контекстное меню кнопок - удалить
     document.getElementById('deleteButtonCtxBtn').addEventListener('click', () => {
-        if (contextMenuButtonId) {
-            openDeleteButtonModal(contextMenuButtonId);
-        }
+        if (contextMenuButtonId) openDeleteButtonModal(contextMenuButtonId);
         hideContextMenu();
     });
     
-    // Подтверждение удаления кнопки
     document.getElementById('confirmDeleteButtonBtn').addEventListener('click', () => {
-        if (deleteButtonId) {
-            deleteButton(deleteButtonId);
-        }
+        if (deleteButtonId) deleteButton(deleteButtonId);
     });
     
-    // Отмена удаления кнопки
     document.getElementById('cancelDeleteButtonBtn').addEventListener('click', () => {
         closeModal('deleteButtonModal');
         deleteButtonId = null;
     });
     
-    // Контекстное меню пустого пространства - создать кнопку
     document.getElementById('createButtonCtxBtn').addEventListener('click', () => {
         openAddButtonModal();
         hideContextMenu();
     });
     
-    // Закрытие панели редактирования при клике вне
     document.addEventListener('click', (e) => {
         const editPanel = document.getElementById('editPanel');
         const editButton = e.target.closest('.organaizer-button');
@@ -770,7 +974,6 @@ function setupEventListeners() {
         }
     });
     
-    // Форма добавления кнопки
     document.getElementById('addButtonForm').addEventListener('submit', (e) => {
         e.preventDefault();
         createButton({
@@ -780,12 +983,11 @@ function setupEventListeners() {
             text_color: document.getElementById('addTextColor').value,
             width: parseInt(document.getElementById('addWidth').value),
             height: parseInt(document.getElementById('addHeight').value),
-            position_x: 50,
-            position_y: 50
+            position_x: cursorPosition.x,
+            position_y: cursorPosition.y
         });
     });
     
-    // Форма добавления листа
     document.getElementById('addSheetForm').addEventListener('submit', (e) => {
         e.preventDefault();
         createSheet(
@@ -794,7 +996,6 @@ function setupEventListeners() {
         );
     });
     
-    // Форма редактирования кнопки
     document.getElementById('editButtonForm').addEventListener('submit', (e) => {
         e.preventDefault();
         const buttonId = parseInt(document.getElementById('editButtonId').value);
@@ -808,7 +1009,6 @@ function setupEventListeners() {
         });
     });
     
-    // Форма редактирования листа
     document.getElementById('editSheetForm').addEventListener('submit', (e) => {
         e.preventDefault();
         updateSheet(currentSheetId, {
@@ -816,16 +1016,13 @@ function setupEventListeners() {
         });
     });
     
-    // Кнопка удаления кнопки
     document.getElementById('deleteButtonBtn').addEventListener('click', () => {
         const buttonId = parseInt(document.getElementById('editButtonId').value);
         openDeleteButtonModal(buttonId);
     });
     
-    // Кнопка отмены редактирования
     document.getElementById('cancelEditBtn').addEventListener('click', hideEditPanel);
     
-    // Кнопки отмены в модальных окнах
     document.getElementById('cancelAddBtn').addEventListener('click', () => {
         closeModal('addButtonModal');
     });
@@ -834,12 +1031,9 @@ function setupEventListeners() {
         closeModal('addSheetModal');
     });
     
-    // Закрытие модальных окон по клику вне
     document.querySelectorAll('.modal').forEach(modal => {
         modal.addEventListener('click', (e) => {
-            if (e.target === modal) {
-                modal.classList.remove('visible');
-            }
+            if (e.target === modal) modal.classList.remove('visible');
         });
     });
 }

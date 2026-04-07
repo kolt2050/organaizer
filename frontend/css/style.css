@@ -140,6 +140,7 @@ body {
 .header-right {
     display: flex;
     align-items: center;
+    gap: 12px;
 }
 
 /* ==================== Кнопки ==================== */
@@ -172,8 +173,11 @@ body {
 .btn-mode {
     background: rgba(255, 255, 255, 0.2);
     color: white;
-    min-width: 250px;
+    min-width: 240px;
     justify-content: center;
+    font-size: 0.85rem;
+    padding: 8px 16px;
+    font-weight: 600;
 }
 
 .btn-mode:hover {
@@ -485,6 +489,78 @@ body.dark-theme .sheet-container {
 
 .btn-theme-toggle:hover {
     background: rgba(255, 255, 255, 0.3);
+}
+
+/* ==================== Кнопки экспорта/импорта БД ==================== */
+.btn-db-export {
+    background: linear-gradient(135deg, #28a745, #218838);
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: all 0.3s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.btn-db-export:hover {
+    background: linear-gradient(135deg, #218838, #1e7e34);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(40, 167, 69, 0.4);
+}
+
+.btn-db-import {
+    background: linear-gradient(135deg, #ffc107, #e0a800);
+    color: #212529;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: all 0.3s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.btn-db-import:hover {
+    background: linear-gradient(135deg, #e0a800, #d39e00);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(255, 193, 7, 0.4);
+}
+
+.btn-db-remote {
+    background: linear-gradient(135deg, #17a2b8, #138496);
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: all 0.3s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.btn-db-remote:hover {
+    background: linear-gradient(135deg, #138496, #117a8b);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(23, 162, 184, 0.4);
+}
+
+.btn-db-remote.connected {
+    background: linear-gradient(135deg, #28a745, #218838);
+    box-shadow: 0 0 10px rgba(40, 167, 69, 0.5);
 }
 
 /* ==================== Ручки для изменения размера ==================== */

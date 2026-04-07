@@ -12,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 
-from backend.database import engine, Base
+from backend.database import engine, Base, YANDEX_DISK_ENABLED
 from backend.routers import sheets, buttons, commands
 from backend.schemas import VersionResponse
 
@@ -126,6 +126,15 @@ async def startup_event():
     """Событие при запуске приложения."""
     logger.info(f"Приложение {APP_NAME} запущено")
     logger.info(f"Версия: {APP_VERSION}, Дата сборки: {BUILD_DATE}")
+    
+    # Запуск синхронизации с Яндекс Диском
+    if YANDEX_DISK_ENABLED:
+        try:
+            from backend.yandex_disk import start_background_sync
+            start_background_sync()
+            logger.info("Синхронизация с Яндекс Диском включена")
+        except Exception as e:
+            logger.error(f"Не удалось запустить синхронизацию с Яндекс Диском: {e}")
 
 
 @app.on_event("shutdown")

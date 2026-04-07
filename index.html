@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Organaizer — Личный помощник</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-card: rgba(255, 255, 255, 0.03);
+            --bg-card-hover: rgba(255, 255, 255, 0.06);
+            --border-color: rgba(255, 255, 255, 0.06);
+            --text-primary: #f0f0f5;
+            --text-secondary: #8b8b9e;
+            --text-muted: #555568;
+            --accent: #6c5ce7;
+            --accent-light: #a29bfe;
+            --accent-glow: rgba(108, 92, 231, 0.3);
+            --success: #00cec9;
+            --warning: #fdcb6e;
+            --danger: #ff7675;
+            --gradient-1: linear-gradient(135deg, #6c5ce7 0%, #a29bfe 50%, #fd79a8 100%);
+            --gradient-2: linear-gradient(135deg, #00cec9 0%, #81ecec 100%);
+            --gradient-3: linear-gradient(135deg, #fd79a8 0%, #fab1a0 100%);
+            --radius-sm: 10px;
+            --radius-md: 16px;
+            --radius-lg: 24px;
+        }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary); color: var(--text-primary);
+            min-height: 100vh; overflow-x: hidden; line-height: 1.6;
+        }
+        .bg-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; overflow: hidden; }
+        .bg-orb { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.4; animation: float 20s ease-in-out infinite; }
+        .bg-orb:nth-child(1) { width: 600px; height: 600px; background: var(--accent); top: -200px; right: -200px; animation-delay: 0s; }
+        .bg-orb:nth-child(2) { width: 500px; height: 500px; background: var(--success); bottom: -150px; left: -150px; animation-delay: -7s; }
+        .bg-orb:nth-child(3) { width: 400px; height: 400px; background: #fd79a8; top: 40%; left: 30%; animation-delay: -14s; opacity: 0.2; }
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(30px, -30px) scale(1.05); }
+            66% { transform: translate(-20px, 20px) scale(0.95); }
+        }
+        .bg-grid { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1;
+            background-image: linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+            background-size: 60px 60px; }
+        .app-container { display: grid; grid-template-columns: 280px 1fr; min-height: 100vh; }
+
+        /* Sidebar */
+        .sidebar { background: var(--bg-secondary); border-right: 1px solid var(--border-color);
+            padding: 32px 20px; display: flex; flex-direction: column; gap: 32px; backdrop-filter: blur(20px); }
+        .logo { display: flex; align-items: center; gap: 14px; padding: 0 8px; }
+        .logo-icon { width: 44px; height: 44px; border-radius: var(--radius-sm); background: var(--gradient-1);
+            display: flex; align-items: center; justify-content: center; font-size: 22px;
+            box-shadow: 0 4px 16px var(--accent-glow); color: white; }
+        .logo-text { font-size: 22px; font-weight: 800; letter-spacing: -0.5px;
+            background: var(--gradient-1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .nav-section { display: flex; flex-direction: column; gap: 4px; }
+        .nav-label { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;
+            letter-spacing: 1.5px; padding: 0 12px; margin-bottom: 8px; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: var(--radius-sm);
+            cursor: pointer; transition: all 0.2s ease; color: var(--text-secondary); font-size: 14px; font-weight: 500;
+            position: relative; border: none; background: none; font-family: inherit; width: 100%; text-align: left; }
+        .nav-item:hover { background: var(--bg-card-hover); color: var(--text-primary); }
+        .nav-item.active { background: rgba(108, 92, 231, 0.12); color: var(--accent-light); }
+        .nav-item.active::before { content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+            width: 3px; height: 24px; background: var(--gradient-1); border-radius: 0 4px 4px 0; }
+        .nav-item svg { width: 20px; height: 20px; flex-shrink: 0; }
+        .nav-badge { margin-left: auto; background: var(--accent); color: white; font-size: 11px; font-weight: 700;
+            padding: 2px 8px; border-radius: 999px; min-width: 24px; text-align: center; }
+        .sidebar-footer { margin-top: auto; padding: 16px; background: var(--bg-card);
+            border-radius: var(--radius-md); border: 1px solid var(--border-color); }
+        .user-info { display: flex; align-items: center; gap: 12px; }
+        .user-avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--gradient-2);
+            display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; color: var(--bg-primary); }
+        .user-name { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+        .user-plan { font-size: 11px; color: var(--success); font-weight: 500; }
+
+        /* Main Content */
+        .main-content { padding: 36px 40px; overflow-y: auto; max-height: 100vh; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 36px; }
+        .header h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 4px; }
+        .header p { color: var(--text-secondary); font-size: 14px; }
+        .header-right { display: flex; gap: 12px; align-items: center; }
+        .search-box { display: flex; align-items: center; gap: 10px; background: var(--bg-secondary);
+            border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 10px 18px;
+            transition: all 0.2s ease; width: 260px; }
+        .search-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+        .search-box input { background: none; border: none; outline: none; color: var(--text-primary);
+            font-family: inherit; font-size: 13px; width: 100%; }
+        .search-box input::placeholder { color: var(--text-muted); }
+        .search-box svg { width: 17px; height: 17px; color: var(--text-muted); flex-shrink: 0; }
+        .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 22px; border-radius: var(--radius-lg);
+            font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s ease;
+            border: none; white-space: nowrap; }
+        .btn-primary { background: var(--gradient-1); color: white; box-shadow: 0 4px 16px var(--accent-glow); }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 24px var(--accent-glow); }
+        .btn-icon { width: 42px; height: 42px; padding: 0; display: flex; align-items: center; justify-content: center;
+            background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: var(--radius-md);
+            color: var(--text-secondary); cursor: pointer; transition: all 0.2s ease; }
+        .btn-icon:hover { border-color: var(--accent); color: var(--accent-light); background: rgba(108, 92, 231, 0.08); }
+        .btn-icon svg { width: 19px; height: 19px; }
+
+        /* Stats */
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 32px; }
+        .stat-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md);
+            padding: 24px; transition: all 0.3s ease; position: relative; overflow: hidden; }
+        .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; opacity: 0; transition: opacity 0.3s ease; }
+        .stat-card:hover { transform: translateY(-2px); background: var(--bg-card-hover); box-shadow: 0 8px 32px rgba(0,0,0,0.25); }
+        .stat-card:hover::before { opacity: 1; }
+        .stat-card:nth-child(1)::before { background: var(--gradient-1); }
+        .stat-card:nth-child(2)::before { background: var(--gradient-2); }
+        .stat-card:nth-child(3)::before { background: var(--gradient-3); }
+        .stat-card:nth-child(4)::before { background: linear-gradient(135deg, #ffeaa7, #fdcb6e); }
+        .stat-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+        .stat-icon { width: 46px; height: 46px; border-radius: var(--radius-sm); display: flex; align-items: center;
+            justify-content: center; font-size: 21px; }
+        .stat-card:nth-child(1) .stat-icon { background: rgba(108, 92, 231, 0.12); }
+        .stat-card:nth-child(2) .stat-icon { background: rgba(0, 206, 201, 0.12); }
+        .stat-card:nth-child(3) .stat-icon { background: rgba(253, 121, 168, 0.12); }
+        .stat-card:nth-child(4) .stat-icon { background: rgba(253, 203, 110, 0.12); }
+        .stat-trend { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600;
+            padding: 3px 8px; border-radius: 999px; }
+        .stat-trend.up { color: var(--success); background: rgba(0, 206, 201, 0.1); }
+        .stat-trend.down { color: var(--danger); background: rgba(255, 118, 117, 0.1); }
+        .stat-value { font-size: 30px; font-weight: 800; letter-spacing: -1px; margin-bottom: 4px; }
+        .stat-label { font-size: 13px; color: var(--text-secondary); }
+
+        /* Content Grid */
+        .content-grid { display: grid; grid-template-columns: 1fr 380px; gap: 24px; }
+        .section-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); overflow: hidden; }
+        .section-header { display: flex; justify-content: space-between; align-items: center; padding: 22px 26px;
+            border-bottom: 1px solid var(--border-color); }
+        .section-title { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+        .section-title span { font-size: 20px; }
+        .filter-tabs { display: flex; gap: 4px; background: var(--bg-secondary); padding: 4px; border-radius: var(--radius-sm); }
+        .filter-tab { padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+            transition: all 0.2s ease; color: var(--text-secondary); border: none; background: none; font-family: inherit; }
+        .filter-tab.active { background: var(--accent); color: white; }
+        .filter-tab:not(.active):hover { color: var(--text-primary); }
+
+        /* Task List */
+        .task-list { list-style: none; }
+        .task-item { display: flex; align-items: center; gap: 16px; padding: 18px 26px;
+            border-bottom: 1px solid var(--border-color); transition: all 0.2s ease; cursor: pointer; }
+        .task-item:last-child { border-bottom: none; }
+        .task-item:hover { background: var(--bg-card-hover); }
+        .task-checkbox { width: 22px; height: 22px; border-radius: 7px; border: 2px solid var(--border-color);
+            display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s ease;
+            flex-shrink: 0; background: none; }
+        .task-checkbox:hover { border-color: var(--accent); }
+        .task-checkbox.checked { background: var(--gradient-1); border-color: transparent; }
+        .task-checkbox.checked::after { content: '✓'; color: white; font-size: 12px; font-weight: 700; }
+        .task-content { flex: 1; min-width: 0; }
+        .task-title { font-size: 14px; font-weight: 600; margin-bottom: 3px; transition: all 0.2s ease; }
+        .task-item.completed .task-title { text-decoration: line-through; color: var(--text-muted); }
+        .task-meta { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--text-muted); }
+        .task-tag { padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+        .tag-work { background: rgba(108, 92, 231, 0.12); color: var(--accent-light); }
+        .tag-personal { background: rgba(0, 206, 201, 0.12); color: var(--success); }
+        .tag-health { background: rgba(253, 121, 168, 0.12); color: #fd79a8; }
+        .tag-urgent { background: rgba(255, 118, 117, 0.12); color: var(--danger); }
+        .task-priority { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+        .priority-high { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+        .priority-medium { background: var(--warning); }
+        .priority-low { background: var(--success); }
+
+        /* Right Panel */
+        .right-panel { display: flex; flex-direction: column; gap: 24px; }
+        .mini-calendar { padding: 22px; }
+        .calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+        .calendar-month { font-size: 15px; font-weight: 700; }
+        .calendar-nav { display: flex; gap: 4px; }
+        .calendar-nav button { width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--border-color);
+            background: var(--bg-secondary); color: var(--text-secondary); cursor: pointer; display: flex;
+            align-items: center; justify-content: center; font-size: 13px; transition: all 0.2s ease; font-family: inherit; }
+        .calendar-nav button:hover { border-color: var(--accent); color: var(--accent-light); }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+        .cal-day-name { font-size: 11px; font-weight: 600; color: var(--text-muted); padding: 6px 0; }
+        .cal-day { width: 34px; height: 34px; margin: 0 auto; border-radius: 10px; display: flex; align-items: center;
+            justify-content: center; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.2s ease;
+            color: var(--text-secondary); border: none; background: none; font-family: inherit; }
+        .cal-day:hover { background: var(--bg-card-hover); color: var(--text-primary); }
+        .cal-day.today { background: var(--gradient-1); color: white; font-weight: 700; box-shadow: 0 2px 8px var(--accent-glow); }
+        .cal-day.has-event { position: relative; }
+        .cal-day.has-event::after { content: ''; position: absolute; bottom: 4px; width: 4px; height: 4px;
+            border-radius: 50%; background: var(--accent-light); }
+        .cal-day.other-month { color: var(--text-muted); opacity: 0.4; }
+
+        /* Events */
+        .events-list { padding: 0 22px 22px; }
+        .event-item { display: flex; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--border-color); }
+        .event-item:last-child { border-bottom: none; padding-bottom: 0; }
+        .event-time { font-size: 12px; font-weight: 700; color: var(--accent-light); min-width: 48px; padding-top: 2px; }
+        .event-details { flex: 1; }
+        .event-title { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+        .event-desc { font-size: 12px; color: var(--text-muted); }
+        .event-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+
+        /* Quick Add */
+        .quick-add { padding: 22px; }
+        .add-input-wrapper { display: flex; gap: 10px; margin-bottom: 16px; }
+        .add-input { flex: 1; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: var(--radius-sm);
+            padding: 12px 16px; color: var(--text-primary); font-family: inherit; font-size: 13px; outline: none;
+            transition: all 0.2s ease; }
+        .add-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+        .add-input::placeholder { color: var(--text-muted); }
+        .quick-categories { display: flex; flex-wrap: wrap; gap: 8px; }
+        .cat-chip { padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer;
+            transition: all 0.2s ease; border: 1px solid var(--border-color); background: transparent; color: var(--text-secondary);
+            font-family: inherit; }
+        .cat-chip:hover { border-color: var(--accent); color: var(--accent-light); background: rgba(108, 92, 231, 0.08); }
+
+        /* Progress */
+        .progress-section { padding: 22px; }
+        .progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .progress-title { font-size: 15px; font-weight: 700; }
+        .progress-percent { font-size: 24px; font-weight: 800; background: var(--gradient-1);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .progress-bar-container { position: relative; height: 8px; background: var(--bg-secondary);
+            border-radius: 999px; overflow: hidden; margin-bottom: 16px; }
+        .progress-bar { height: 100%; background: var(--gradient-1); border-radius: 999px; width: 68%;
+            transition: width 1s ease; position: relative; }
+        .progress-bar::after { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            animation: shimmer 2s infinite; }
+        @keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+        .progress-stats { display: flex; justify-content: space-between; font-size: 12px; }
+        .progress-stat { display: flex; align-items: center; gap: 6px; color: var(--text-secondary); }
+
+        /* Responsive */
+        @media (max-width: 1200px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } .content-grid { grid-template-columns: 1fr; } }
+        @media (max-width: 900px) { .app-container { grid-template-columns: 1fr; } .sidebar { display: none; }
+            .stats-grid { grid-template-columns: 1fr 1fr; } .main-content { padding: 24px 20px; } }
+        @media (max-width: 600px) { .stats-grid { grid-template-columns: 1fr; }
+            .header { flex-direction: column; gap: 16px; align-items: stretch; } .search-box { width: 100%; } }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.08); border-radius: 99px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.15); }
+
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-in { animation: fadeInUp 0.5s ease forwards; }
+        .delay-1 { animation-delay: 0.05s; opacity: 0; }
+        .delay-2 { animation-delay: 0.1s; opacity: 0; }
+        .delay-3 { animation-delay: 0.15s; opacity: 0; }
+        .delay-4 { animation-delay: 0.2s; opacity: 0; }
+        .delay-5 { animation-delay: 0.25s; opacity: 0; }
+        .delay-6 { animation-delay: 0.3s; opacity: 0; }
+    </style>
+</head>
+<body>
+    <div class="bg-canvas"><div class="bg-orb"></div><div class="bg-orb"></div><div class="bg-orb"></div></div>
+    <div class="bg-grid"></div>
+
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo"><div class="logo-icon">✦</div><span class="logo-text">Organaizer</span></div>
+            <nav class="nav-section">
+                <div class="nav-label">Меню</div>
+                <button class="nav-item active">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                    Панель
+                </button>
+                <button class="nav-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+                    Задачи<span class="nav-badge">12</span>
+                </button>
+                <button class="nav-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    Календарь
+                </button>
+                <button class="nav-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
+                    Аналитика
+                </button>
+                <button class="nav-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                    Сообщения<span class="nav-badge">3</span>
+                </button>
+            </nav>
+            <nav class="nav-section">
+                <div class="nav-label">Проекты</div>
+                <button class="nav-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+                    Redesign сайта
+                </button>
+                <button class="nav-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                    Мобильное приложение
+                </button>
+                <button class="nav-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>
+                    Маркетинг
+                </button>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <div class="user-avatar">АП</div>
+                    <div><div class="user-name">Алексей Петров</div><div class="user-plan">✨ Pro план</div></div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main -->
+        <main class="main-content">
+            <header class="header animate-in">
+                <div class="header-left">
+                    <h1>Добрый вечер, Алексей! 👋</h1>
+                    <p>У вас продуктивный день — 5 из 7 задач выполнено</p>
+                </div>
+                <div class="header-right">
+                    <div class="search-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <input type="text" placeholder="Поиск задач, проектов...">
+                    </div>
+                    <button class="btn btn-primary">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        Новая задача
+                    </button>
+                    <button class="btn-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+                    </button>
+                </div>
+            </header>
+
+            <div class="stats-grid">
+                <div class="stat-card animate-in delay-1">
+                    <div class="stat-header"><div class="stat-icon">📋</div><div class="stat-trend up">↑ 12%</div></div>
+                    <div class="stat-value">24</div><div class="stat-label">Всего задач</div>
+                </div>
+                <div class="stat-card animate-in delay-2">
+                    <div class="stat-header"><div class="stat-icon">✅</div><div class="stat-trend up">↑ 8%</div></div>
+                    <div class="stat-value">18</div><div class="stat-label">Выполнено</div>
+                </div>
+                <div class="stat-card animate-in delay-3">
+                    <div class="stat-header"><div class="stat-icon">⏳</div><div class="stat-trend down">↓ 3%</div></div>
+                    <div class="stat-value">6</div><div class="stat-label">В процессе</div>
+                </div>
+                <div class="stat-card animate-in delay-4">
+                    <div class="stat-header"><div class="stat-icon">🔥</div><div class="stat-trend up">↑ 5%</div></div>
+                    <div class="stat-value">7</div><div class="stat-label">Дней подряд</div>
+                </div>
+            </div>
+
+            <div class="content-grid">
+                <div class="section-card animate-in delay-5">
+                    <div class="section-header">
+                        <div class="section-title"><span>📝</span> Мои задачи</div>
+                        <div class="filter-tabs">
+                            <button class="filter-tab active">Все</button>
+                            <button class="filter-tab">Сегодня</button>
+                            <button class="filter-tab">Эта неделя</button>
+                        </div>
+                    </div>
+                    <ul class="task-list">
+                        <li class="task-item completed">
+                            <button class="task-checkbox checked"></button>
+                            <div class="task-content">
+                                <div class="task-title">Подготовить презентацию для клиента</div>
+                                <div class="task-meta"><span class="task-tag tag-work">Работа</span><span>🕐 Выполнено сегодня</span></div>
+                            </div>
+                            <div class="task-priority priority-high"></div>
+                        </li>
+                        <li class="task-item">
+                            <button class="task-checkbox"></button>
+                            <div class="task-content">
+                                <div class="task-title">Обновить дизайн главной страницы</div>
+                                <div class="task-meta"><span class="task-tag tag-work">Работа</span><span>🕐 До 15:00</span></div>
+                            </div>
+                            <div class="task-priority priority-high"></div>
+                        </li>
+                        <li class="task-item">
+                            <button class="task-checkbox"></button>
+                            <div class="task-content">
+                                <div class="task-title">Позвонить команде разработки</div>
+                                <div class="task-meta"><span class="task-tag tag-personal">Личное</span><span>🕐 17:00</span></div>
+                            </div>
+                            <div class="task-priority priority-medium"></div>
+                        </li>
+                        <li class="task-item">
+                            <button class="task-checkbox"></button>
+                            <div class="task-content">
+                                <div class="task-title">Тренировка в зале</div>
+                                <div class="task-meta"><span class="task-tag tag-health">Здоровье</span><span>🕐 19:00</span></div>
+                            </div>
+                            <div class="task-priority priority-low"></div>
+                        </li>
+                        <li class="task-item">
+                            <button class="task-checkbox"></button>
+                            <div class="task-content">
+                                <div class="task-title">Прочитать документацию по API</div>
+                                <div class="task-meta"><span class="task-tag tag-work">Работа</span><span>🕐 Завтра</span></div>
+                            </div>
+                            <div class="task-priority priority-medium"></div>
+                        </li>
+                        <li class="task-item">
+                            <button class="task-checkbox"></button>
+                            <div class="task-content">
+                                <div class="task-title">Срочный: Отправить отчёт руководству</div>
+                                <div class="task-meta"><span class="task-tag tag-urgent">Срочно!</span><span>🕐 До конца дня</span></div>
+                            </div>
+                            <div class="task-priority priority-high"></div>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="right-panel">
+                    <div class="section-card animate-in delay-5">
+                        <div class="section-header mini-calendar"><div class="section-title"><span>📅</span> Апрель 2026</div></div>
+                        <div style="padding:0 22px">
+                            <div class="calendar-header">
+                                <span class="calendar-month">Апрель 2026</span>
+                                <div class="calendar-nav"><button><</button><button>></button></div>
+                            </div>
+                            <div class="calendar-grid">
+                                <div class="cal-day-name">Пн</div><div class="cal-day-name">Вт</div><div class="cal-day-name">Ср</div>
+                                <div class="cal-day-name">Чт</div><div class="cal-day-name">Пт</div><div class="cal-day-name">Сб</div><div class="cal-day-name">Вс</div>
+                                <button class="cal-day other-month">29</button><button class="cal-day other-month">30</button><button class="cal-day other-month">31</button>
+                                <button class="cal-day">1</button><button class="cal-day">2</button><button class="cal-day has-event">3</button><button class="cal-day">4</button>
+                                <button class="cal-day has-event">5</button><button class="cal-day">6</button><button class="cal-day today">2</button>
+                                <button class="cal-day has-event">8</button><button class="cal-day">9</button><button class="cal-day">10</button>
+                                <button class="cal-day has-event">11</button><button class="cal-day">12</button><button class="cal-day">13</button>
+                                <button class="cal-day">14</button><button class="cal-day has-event">15</button><button class="cal-day">16</button>
+                                <button class="cal-day">17</button><button class="cal-day">18</button><button class="cal-day">19</button>
+                                <button class="cal-day">20</button><button class="cal-day">21</button><button class="cal-day">22</button>
+                                <button class="cal-day">23</button><button class="cal-day">24</button><button class="cal-day">25</button>
+                                <button class="cal-day">26</button><button class="cal-day">27</button><button class="cal-day">28</button>
+                                <button class="cal-day">29</button><button class="cal-day">30</button>
+                            </div>
+                        </div>
+                        <div class="events-list">
+                            <div class="event-item"><div class="event-dot" style="background:var(--accent)"></div>
+                                <div class="event-time">09:00</div><div class="event-details"><div class="event-title">Daily Meeting</div><div class="event-desc">Командная встреча • Zoom</div></div></div>
+                            <div class="event-item"><div class="event-dot" style="background:var(--success)"></div>
+                                <div class="event-time">14:00</div><div class="event-details"><div class="event-title">Code Review</div><div class="event-desc">Проверка PR #142</div></div></div>
+                            <div class="event-item"><div class="event-dot" style="background:var(--warning)"></div>
+                                <div class="event-time">18:00</div><div class="event-details"><div class="event-title">Урок английского</div><div class="event-desc">Онлайн с преподавателем</div></div></div>
+                        </div>
+                    </div>
+
+                    <div class="section-card quick-add animate-in delay-6">
+                        <div class="section-title" style="margin-bottom:14px"><span>⚡</span> Быстрое добавление</div>
+                        <div class="add-input-wrapper">
+                            <input type="text" class="add-input" placeholder="Что нужно сделать?">
+                            <button class="btn btn-primary" style="padding:12px 16px">+</button>
+                        </div>
+                        <div class="quick-categories">
+                            <button class="cat-chip">💼 Работа</button><button class="cat-chip">🏠 Личное</button>
+                            <button class="cat-chip">💪 Здоровье</button><button class="cat-chip">📚 Учёба</button><button class="cat-chip">🛒 Покупки</button>
+                        </div>
+                    </div>
+
+                    <div class="section-card progress-section animate-in delay-6">
+                        <div class="progress-header">
+                            <span class="progress-title">📊 Прогресс на сегодня</span>
+                            <span class="progress-percent">68%</span>
+                        </div>
+                        <div class="progress-bar-container"><div class="progress-bar"></div></div>
+                        <div class="progress-stats">
+                            <div class="progress-stat">● Выполнено: 5</div>
+                            <div class="progress-stat">● Осталось: 2</div>
+                            <div class="progress-stat">● В работе: 1</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.querySelectorAll('.task-checkbox').forEach(cb => cb.addEventListener('click', function() {
+            this.classList.toggle('checked'); this.closest('.task-item').classList.toggle('completed');
+        }));
+        document.querySelectorAll('.filter-tab').forEach(tab => tab.addEventListener('click', function() {
+            document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active')); this.classList.add('active');
+        }));
+        document.querySelectorAll('.nav-item').forEach(item => item.addEventListener('click', function() {
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active')); this.classList.add('active');
+        }));
+        const addInput = document.querySelector('.add-input');
+        addInput.addEventListener('keypress', e => { if(e.key === 'Enter' && addInput.value.trim()) {
+            alert('Задача добавлена: ' + addInput.value.trim()); addInput.value = '';
+        }});
+        document.querySelectorAll('.cat-chip').forEach(chip => chip.addEventListener('click', () => {
+            addInput.placeholder = `Новая задача: ${chip.textContent.trim()}`; addInput.focus();
+        }));
+    </script>
+</body>
+</html>

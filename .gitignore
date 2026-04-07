@@ -1,4 +1,4 @@
-# Python
+енд и фронтенд?# Python
 __pycache__/
 *.py[cod]
 *$py.class
@@ -60,3 +60,7 @@ version.txt
 # SQLite database
 data/organaizer.db
 data/*.db-journal
+
+# Yandex Disk local sync
+data/yandex_organaizer.db
+data/yandex_organaizer.db-journal
